@@ -58,7 +58,7 @@ public:
     std::size_t used() const { return used_; }
 };
 
-// An independent first-fit heap. Only the headers and the payload live inside
+// An independent first-fit or best-fit heap. Only the headers and the payload live inside
 // the mapping. This allocator provides max_align_t alignment, like malloc.
 class Arena {
     struct alignas(std::max_align_t) Block {
@@ -87,21 +87,26 @@ public:
     Arena& operator=(const Arena&) = delete;
     ~Arena() { munmap(head_,bytes_); }
 
-    void* allocate(std::size_t count) {
+    enum class Fit { first, best };
+
+    void* allocate(std::size_t count, Fit fit=Fit::first) {
         if (!count || count > bytes_ || count > std::numeric_limits<std::size_t>::max()-(alignment-1))
             throw std::bad_alloc();
         const auto n = (count+alignment-1)/alignment*alignment;
+        Block* found=nullptr;
         for (auto* b=head_; b; b=b->next) {
             if (!b->free || b->size < n) continue;
-            if (b->size-n >= sizeof(Block)+alignment) {
-                auto* rest = reinterpret_cast<std::byte*>(b+1)+n;
-                b->next = ::new(rest) Block{b->size-n-sizeof(Block),b->next,true};
-                b->size = n;
-            }
-            b->free = false;
-            return b+1;
+            if (!found || b->size < found->size) found=b;
+            if (fit==Fit::first || b->size==n) break;
         }
-        throw std::bad_alloc();
+        if (!found) throw std::bad_alloc();
+        if (found->size-n >= sizeof(Block)+alignment) {
+            auto* rest = reinterpret_cast<std::byte*>(found+1)+n;
+            found->next = ::new(rest) Block{found->size-n-sizeof(Block),found->next,true};
+            found->size = n;
+        }
+        found->free = false;
+        return found+1;
     }
 
     void release(void* ptr) {

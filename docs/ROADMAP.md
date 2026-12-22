@@ -1,5 +1,7 @@
 # PulseIPC implementation guide
 
+**Stage 1 covers P00–P15 below. [Stage 2 covers P16–P24](STAGE2.md).** CPU scheduling is reserved for MiniOS.
+
 Deliver the same ordered stream of market events to several local processes. Find out what each transport costs when a reader falls behind.
 
 You write the message format, process supervisor, queues, delivery policy, tests and benchmarks. Linux supplies the system calls, scheduler and virtual memory.
@@ -200,9 +202,9 @@ A useful result lets another developer reproduce a surprising observation or cha
 
 **Interpret the numbers**  For each reader after draining, offered equals delivered plus dropped in a completed run. If a process dies, report unaccounted records separately. A fast result obtained by dropping messages answers a different question.
 
-## Scope and extensions
+## Stage 2
 
-After P15, try a fixed-block memory pool, then a slab or malloc-style allocator. Compare a spinlock and a futex mutex in isolation. A thread pool, reusable event reactor and persistent mapped log are separate follow-up projects.
+Continue to [the nine implemented extensions](STAGE2.md) for memory pools, a custom allocator, spin and futex locks, durable replay, hardware profiling, event dispatch, work stealing, a loopback multicast feed and zero-copy queue handoff. CPU scheduling policy remains part of MiniOS.
 
 ## References
 

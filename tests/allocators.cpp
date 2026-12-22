@@ -65,6 +65,28 @@ int main() {
     expect<std::invalid_argument>([&]{ arena.release(b); });
     CHECK(arena.largest_free()==before);
     arena.release(arena.allocate(before));
+    // Two separated holes. First fit chooses the earlier one, best fit
+    // preserves the larger block for a subsequent 224-byte allocation.
+    for (auto fit : {Arena::Fit::first,Arena::Fit::best}) {
+        Arena heap(2048);
+        auto big=heap.allocate(256);
+        auto separator=heap.allocate(16);
+        auto small=heap.allocate(96);
+        auto filler=heap.allocate(heap.largest_free());
+        heap.release(big);
+        heap.release(small);
+        auto chosen=heap.allocate(80,fit);
+        if (fit==Arena::Fit::first) {
+            CHECK(chosen==big);
+            expect<std::bad_alloc>([&]{heap.allocate(224);});
+        } else {
+            CHECK(chosen==small);
+            heap.release(heap.allocate(224));
+        }
+        heap.release(chosen);
+        heap.release(separator);
+        heap.release(filler);
+    }
     contend<SpinLock>("spin");
 #ifdef __linux__
     contend<FutexMutex>("futex");

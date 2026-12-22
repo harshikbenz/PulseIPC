@@ -6,13 +6,31 @@ PulseIPC is a C++20 lab for moving synthetic market data between processes on on
 
 **[Start learning](docs/phases/P00.md)** · **[Phase guide](docs/ROADMAP.md)** · **[Measured results](reports/final.md)** · **[Raw trials](reports/linux/replay.csv)**
 
-## Stage 2 · Advanced systems programming
+## Stage 2 · Advanced extensions implemented
 
-Stage 1 (P00–P15) covers the IPC engine and baseline study. Stage 2 (P16–P24) extends it with memory allocation, synchronization, durable replay, profiling, asynchronous I/O and task execution. **CPU scheduling is reserved for MiniOS**, where scheduler policies belong in the xv6 kernel. PulseIPC uses Linux scheduling services. CPU affinity and distribution of work among application threads do not change kernel scheduling policy.
+Stage 1 (P00–P15) built and measured the IPC transports. Stage 2 (P16–P24) adds nine extensions. The [Stage 2 walkthrough](docs/STAGE2.md) follows one market tick from receipt through storage, recovery and parallel replay.
 
-The first Stage 2 build includes memory and synchronization tests, a persistent tick log and a hardware counter experiment. See [the Stage 2 guide](docs/STAGE2.md) for commands and scope.
+**CPU scheduling is reserved for MiniOS.** PulseIPC distributes tasks among worker threads and can request CPU affinity. Linux still decides when threads run. We will implement priority, MLFQ and lottery scheduling in the separate xv6 kernel project.
 
-## Run the project
+| Phase | Extension | What you can run |
+| --- | --- | --- |
+| [16](docs/phases/P16.md) | Slab allocator and memory pool | Reuse aligned slots for work descriptors |
+| [17](docs/phases/P17.md) | Custom variable-size allocator | Compare first fit and best fit, split and merge mapped blocks |
+| [18](docs/phases/P18.md) | Spinlock and Linux futex mutex | Exercise lock contention across four threads |
+| [19](docs/phases/P19.md) | Persistent message log | Commit, recover and replay checksummed ticks |
+| [20](docs/phases/P20.md) | Hardware profiling | Request cycles, instructions, cache misses and branch misses on Linux |
+| [21](docs/phases/P21.md) | Linux event reactor | Dispatch socket, timer and event notifications with epoll |
+| [22](docs/phases/P22.md) | Worker pool | Distribute jobs, steal pending tasks and return results through futures |
+| [23](docs/phases/P23.md) | UDP multicast | Receive synthetic ticks on Linux loopback and validate frame lengths |
+| [24](docs/phases/P24.md) | Zero-copy queue handoff | Fill and inspect SPSC slots directly, including across processes |
+
+### Try Stage 2
+
+On Linux, run `sh scripts/stage2.sh`. On macOS with Apple Clang, run `sh scripts/stage2-portable.sh`. Both commands start in the repository root.
+
+The demo reopens a 32-tick log and checks four parallel batches against a serial calculation. Expect `verified=32 batches=4 lots=336 tick_lots=3360326`. Linux also compares the multicast and generated logs byte for byte. Performance counters depend on host support. The queue avoids an extra payload copy at handoff. Kernel and file operations still move data.
+
+## Run the Stage 1 project
 
 For the full project use 64-bit Linux, a C++20 compiler, CMake 3.20+, POSIX shell, Git and Python 3. The standalone build uses the system libraries. On Debian or Ubuntu the relevant packages are `build-essential cmake git python3`. The optional matching engine needs CMake 3.25+.
 
@@ -42,7 +60,7 @@ The script builds in `build-demo/`, runs CTest and prints example results. The d
 
 The CSV generator accepts counts 1 through 1,000,000 and defaults to 5. Other tools use fixed workloads so the acceptance tests are reproducible. None needs a live feed.
 
-## What the project measures
+## Stage 1 transport measurements
 
 ![CPU and p99 latency at fixed load](reports/linux/comparison.svg)
 
@@ -81,7 +99,7 @@ flowchart TD
 
 The shared-memory examples use a parent and its forked children. Each single-producer, single-consumer (SPSC) queue has one writer and one reader. The examples assume a coherent shared mapping and lock-free native 64-bit atomics on the same host and ABI. Interprocess atomic behavior is platform dependent. Linux also provides a process-shared mutex and condition-variable baseline. Files, pipes and queues are local to a run. The demo provides no durable recovery or exchange connectivity.
 
-## Learn in order
+## Stage 1 learning path
 
 | Phases | Read the lessons in sequence |
 | --- | --- |
