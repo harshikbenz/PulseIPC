@@ -38,6 +38,7 @@ if(BUILD_TESTING)
     pulse_test(queues)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         pulse_test(blocking)
+        pulse_test(ipc_stress)
     endif()
 endif()
 

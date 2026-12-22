@@ -7,7 +7,7 @@ permissions:
 jobs:
   linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
         with:
@@ -19,16 +19,16 @@ jobs:
           ref: 1277b2ee70609e51b4785ca81355c0052352a98a
           path: build-lob
           persist-credentials: false
-      - name: Configure C++20
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPULSE_LOB_DIR="$PWD/build-lob"
-      - name: Build
-        run: cmake --build build --parallel 3
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
-      - name: Collect repeatable Linux trials
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Build, test and demonstrate the order book integration
+        run: sh scripts/demo.sh -DPULSE_LOB_DIR="$PWD/build-lob"
+      - name: Validate the stored experiment
         run: |
-          echo "PULSE_HOST $(uname -srm) | $(lscpu | grep 'Model name:' | head -1) | $(c++ -dumpfullversion) | $(nproc) CPUs"
-          ./build/layout | sed 's/^/PULSE_LAYOUT /'
-          ./build/replay | sed 's/^/PULSE_REPLAY /'
+          python3 scripts/summarize.py reports/linux
+          git diff --exit-code -- reports/linux
+      - name: Reproduce the standalone five-mode study
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
+        run: |
+          sh scripts/benchmark.sh
+          cat build-study/run.*/replay.csv
+          cat build-study/run.*/layout.csv

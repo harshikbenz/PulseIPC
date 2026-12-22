@@ -1,0 +1,4 @@
+Linux 7.0.0-1024-azure x86_64 | Model name:                              AMD EPYC 9V45 96-Core Processor | 15.2.0 | 4 CPUs
+GitHub-hosted virtual machine, ubuntu-latest, Release, unpinned transport trials
+https://github.com/harshikbenz/PulseIPC/actions/runs/50979055678
+https://github.com/harshikbenz/PulseIPC/commit/8ed4e7dad891456a0f5c3ac04f2f9a38c672762b
