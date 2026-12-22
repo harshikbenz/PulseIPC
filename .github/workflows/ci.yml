@@ -21,6 +21,13 @@ jobs:
           persist-credentials: false
       - name: Build, test and demonstrate the order book integration
         run: sh scripts/demo.sh -DPULSE_LOB_DIR="$PWD/build-lob"
+      - name: Verify Stage 2 replay and profiling
+        shell: bash
+        run: |
+          build-demo/profile
+          build-demo/stage2 generated build-demo/generated.bin
+          build-demo/stage2 multicast build-demo/multicast.bin
+          cmp build-demo/generated.bin build-demo/multicast.bin
       - name: Validate the stored experiment
         run: |
           python3 scripts/summarize.py reports/linux

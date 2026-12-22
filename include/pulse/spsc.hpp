@@ -18,19 +18,30 @@ public:
         if (!std::has_single_bit(capacity) || capacity > Max)
             throw std::invalid_argument("SPSC capacity must be a power of two");
     }
-    bool try_push(const T& value) {
+    // The callback borrows a slot only for the duration of this call.
+    // False or an exception cancels publication. Never re-enter this queue.
+    template<class Fill>
+    bool try_produce(Fill&& fill) {
         const auto pos = tail_.load(std::memory_order_relaxed);
         if (pos - head_.load(std::memory_order_acquire) > mask_) return false;
-        slots_[pos & mask_] = value;
+        if (!fill(slots_[pos & mask_])) return false;
         tail_.store(pos + 1, std::memory_order_release);
         return true;
     }
-    bool try_pop(T& value) {
+    // The slot stays occupied until the callback completes successfully.
+    template<class Visit>
+    bool try_consume(Visit&& visit) {
         const auto pos = head_.load(std::memory_order_relaxed);
         if (pos == tail_.load(std::memory_order_acquire)) return false;
-        value = slots_[pos & mask_];
+        visit(static_cast<const T&>(slots_[pos & mask_]));
         head_.store(pos + 1, std::memory_order_release);
         return true;
+    }
+    bool try_push(const T& value) {
+        return try_produce([&](T& slot){ slot=value; return true; });
+    }
+    bool try_pop(T& value) {
+        return try_consume([&](const T& slot){ value=slot; });
     }
 };
 }  // namespace pulse
