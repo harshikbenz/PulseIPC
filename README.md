@@ -2,7 +2,7 @@
 
 How much does it cost to deliver the same market events to several processes on one Linux machine? PulseIPC will compare pipes, Unix domain sockets and shared memory with the same input and correctness checks.
 
-**Phase 0 is available.** A single C++20 program prints a repeatable synthetic CSV feed. It runs locally without a data subscription. Process communication, order book integration and performance results are future milestones.
+**Phases 0–4** include a CSV generator, binary codec and process supervisor. After the CMake build, run `./build/supervisor pipe` or `./build/supervisor socket` to verify 10,000 records.
 
 ## Run the demo
 
@@ -43,8 +43,8 @@ Start with the [Phase 0 walkthrough](docs/phases/P00.md). Predict the sixth even
 | Phase | Goal | Status |
 | --- | --- | --- |
 | 00 | Generate and verify an ordered feed | Implemented |
-| 01–03 | Encode fixed-size events, launch a worker and transfer 10,000 events through a pipe | Next |
-| 04–06 | Compare sockets and shared memory, build a ring buffer | Planned |
+| 01–04 | Encode fixed-size events, launch a worker and transfer 10,000 events through a pipe and socket | Implemented |
+| 05–06 | Compare sockets and shared memory, build a ring buffer | Planned |
 | 07–09 | Synchronize readers and handle slow consumers | Planned |
 | 10–12 | Measure cache effects, wakeups, throughput and tail latency | Planned |
 | 13–15 | Handle crashes, integrate the order book and publish a reproducible study | Planned |

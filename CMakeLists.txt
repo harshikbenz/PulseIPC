@@ -1,14 +1,26 @@
 cmake_minimum_required(VERSION 3.20)
 project(PulseIPC LANGUAGES CXX)
-
-add_executable(pulse_demo apps/pulse_demo.cpp)
-target_compile_features(pulse_demo PRIVATE cxx_std_20)
-set_target_properties(pulse_demo PROPERTIES CXX_EXTENSIONS OFF)
-target_compile_options(pulse_demo PRIVATE -Wall -Wextra -Wpedantic)
-
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+find_package(Threads REQUIRED)
 include(CTest)
+
+add_library(pulse src/codec.cpp src/process.cpp src/stream.cpp)
+target_include_directories(pulse PUBLIC include)
+target_link_libraries(pulse PUBLIC Threads::Threads)
+target_compile_options(pulse PUBLIC -Wall -Wextra -Wpedantic)
+
+function(pulse_app name source)
+    add_executable(${name} ${source})
+    target_link_libraries(${name} PRIVATE pulse)
+endfunction()
+
+pulse_app(pulse_demo apps/pulse_demo.cpp)
+pulse_app(supervisor apps/supervisor.cpp)
 if(BUILD_TESTING)
-    add_test(NAME smoke
-        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.sh" "$<TARGET_FILE:pulse_demo>")
-    set_tests_properties(smoke PROPERTIES TIMEOUT 30)
+    add_test(NAME smoke COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.sh" "$<TARGET_FILE:pulse_demo>")
+    pulse_app(streams tests/streams.cpp)
+    add_test(NAME streams COMMAND streams "$<TARGET_FILE:supervisor>")
+    set_tests_properties(smoke streams PROPERTIES TIMEOUT 30)
 endif()
