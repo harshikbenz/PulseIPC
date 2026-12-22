@@ -18,3 +18,10 @@ jobs:
         run: cmake --build build --parallel
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Collect repeatable Linux trials
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "PULSE_HOST $(uname -srm) | $(lscpu | grep 'Model name:' | head -1) | $(c++ -dumpfullversion) | $(nproc) CPUs"
+          ./build/layout | sed 's/^/PULSE_LAYOUT /'
+          ./build/replay | sed 's/^/PULSE_REPLAY /'
+        shell: bash
