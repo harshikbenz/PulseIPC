@@ -9,13 +9,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check out pinned matching engine
+        uses: actions/checkout@v6
+        with:
+          repository: harshikbenz/C-20-Orderbook-Simulator
+          ref: 1277b2ee70609e51b4785ca81355c0052352a98a
+          path: build-lob
+          persist-credentials: false
       - name: Configure C++20
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPULSE_LOB_DIR="$PWD/build-lob"
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 3
       - name: Test
         run: ctest --test-dir build --output-on-failure
       - name: Collect repeatable Linux trials
