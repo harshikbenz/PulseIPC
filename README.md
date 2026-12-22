@@ -6,6 +6,12 @@ PulseIPC is a C++20 lab for moving synthetic market data between processes on on
 
 **[Start learning](docs/phases/P00.md)** · **[Phase guide](docs/ROADMAP.md)** · **[Measured results](reports/final.md)** · **[Raw trials](reports/linux/replay.csv)**
 
+## Stage 2 · Advanced systems programming
+
+Stage 1 (P00–P15) covers the IPC engine and baseline study. Stage 2 (P16–P24) extends it with memory allocation, synchronization, durable replay, profiling, asynchronous I/O and task execution. **CPU scheduling is reserved for MiniOS**, where scheduler policies belong in the xv6 kernel. PulseIPC uses Linux scheduling services. CPU affinity and distribution of work among application threads do not change kernel scheduling policy.
+
+The first Stage 2 build includes memory and synchronization tests, a persistent tick log and a hardware counter experiment. See [the Stage 2 guide](docs/STAGE2.md) for commands and scope.
+
 ## Run the project
 
 For the full project use 64-bit Linux, a C++20 compiler, CMake 3.20+, POSIX shell, Git and Python 3. The standalone build uses the system libraries. On Debian or Ubuntu the relevant packages are `build-essential cmake git python3`. The optional matching engine needs CMake 3.25+.
